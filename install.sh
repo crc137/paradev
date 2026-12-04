@@ -104,6 +104,8 @@ if (
   fi
 fi
 
+curl -fsSL "https://raw.githubusercontent.com/crc137/paradev/main/logo.png" -o "$TMP_DIR/logo.png" && ICON_SOURCE="$TMP_DIR/logo.png" || true
+
 ICON_VALUE="applications-development"
 
 if [[ -n "$ICON_SOURCE" && -f "$ICON_SOURCE" ]]; then
@@ -116,6 +118,10 @@ if [[ -n "$ICON_SOURCE" && -f "$ICON_SOURCE" ]]; then
       ;;
     image/x-xpixmap)
       EXT="xpm"
+      SIZE_DIR="256x256/apps"
+      ;;
+    image/vnd.microsoft.icon|image/x-icon)
+      EXT="ico"
       SIZE_DIR="256x256/apps"
       ;;
     image/png)
@@ -135,7 +141,7 @@ if [[ -n "$ICON_SOURCE" && -f "$ICON_SOURCE" ]]; then
     mkdir -p "$ICON_TARGET_DIR"
     cp "$ICON_SOURCE" "$ICON_TARGET"
 
-    ICON_VALUE="paradev-desktop"
+    ICON_VALUE="$ICON_TARGET"
 
     log "Original application icon installed."
   else
@@ -180,6 +186,7 @@ Comment=Manage AI coding agents and workspaces
 Exec=$APP_RUN
 TryExec=$APP_RUN
 Icon=$ICON_VALUE
+$(grep -h -m1 "^StartupWMClass=" "$PATCH_DIR"/squashfs-root/*.desktop || true)
 Terminal=false
 Categories=Development;IDE;
 StartupNotify=true
