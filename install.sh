@@ -4,6 +4,8 @@ set -Eeuo pipefail
 API_URL="https://api.github.com/repos/ParadevAI/Paradev/releases/latest"
 
 APPIMAGE="$HOME/Applications/Paradev-x86_64.AppImage"
+PATCH_DIR="$HOME/Applications/paradev-patched"
+APP_RUN="$PATCH_DIR/squashfs-root/AppRun"
 APP_DIR="$HOME/.local/share/applications"
 ICON_DIR="$HOME/.local/share/icons/hicolor"
 
@@ -18,7 +20,7 @@ fail() {
   exit 1
 }
 
-for cmd in curl jq file find grep head; do
+for cmd in curl jq file find grep head npm; do
   command -v "$cmd" >/dev/null 2>&1 ||
     fail "Required command not found: $cmd"
 done
@@ -143,6 +145,14 @@ else
   log "Original icon unavailable; using system icon."
 fi
 
+log "Patching expo-device-hub (Mobile tab fix)..."
+
+HUB_CLI="resources/app.asar.unpacked/node_modules/expo-device-hub/dist/server/cli.mjs"
+[[ -f "$TMP_DIR/squashfs-root/$HUB_CLI" ]] || fail "Bundled expo-device-hub not found."
+npm install --prefix "$PATCH_DIR/edh" expo-device-hub@latest || fail "Cannot install expo-device-hub."
+rm -rf "$PATCH_DIR/squashfs-root" && mv "$TMP_DIR/squashfs-root" "$PATCH_DIR/"
+echo "import '$PATCH_DIR/edh/node_modules/expo-device-hub/dist/server/cli.mjs'" > "$PATCH_DIR/squashfs-root/$HUB_CLI"
+
 log "Creating Paradev CLI launcher..."
 
 cat > "$APP_DIR/paradev-cli.desktop" <<EOF
@@ -167,8 +177,8 @@ Type=Application
 Name=Paradev Desktop
 GenericName=AI Coding Agent Workspace
 Comment=Manage AI coding agents and workspaces
-Exec=$APPIMAGE
-TryExec=$APPIMAGE
+Exec=$APP_RUN
+TryExec=$APP_RUN
 Icon=$ICON_VALUE
 Terminal=false
 Categories=Development;IDE;
@@ -196,3 +206,4 @@ log "Desktop version: $VERSION"
 log "CLI launcher: $APP_DIR/paradev-cli.desktop"
 log "Desktop launcher: $APP_DIR/paradev-desktop.desktop"
 log "AppImage: $APPIMAGE"
+log "Patched app: $APP_RUN"
